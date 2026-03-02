@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
             ClientServerTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Greeting(
-                        name = "Android",
+                        name = "Practice 3",
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
