@@ -9,31 +9,19 @@ import kotlinx.coroutines.*
 
 class TimerService : Service() {
 
-    private var seconds = 0
-    private var serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    override fun onCreate() {
-        super.onCreate()
-        createNotificationChannel()
-    }
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(1, createNotification("Прошло 0 секунд"))
+
+        val seconds = intent?.getIntExtra("seconds", 0) ?: 0
 
         serviceScope.launch {
-            while (isActive) {
-                delay(1000)
-                seconds++
-                updateNotification("Прошло $seconds секунд")
-
-                val updateIntent = Intent("TIMER_UPDATE").apply {
-                    setPackage("com.example.clientserver")
-                    putExtra("seconds", seconds)
-                }
-                sendBroadcast(updateIntent)
-            }
+            delay(seconds * 1000L)
+            showNotification()
+            stopSelf()
         }
-        return START_STICKY
+
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
@@ -41,33 +29,29 @@ class TimerService : Service() {
         super.onDestroy()
     }
 
-    override fun onBind(intent: Intent?): IBinder? {
-        TODO("Not yet implemented")
-    }
+    override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun createNotificationChannel() {
+    private fun showNotification() {
+
+        val channelId = "timer_channel"
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                "timer_channel",
+                channelId,
                 "Timer Channel",
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_HIGH
             )
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(channel)
+            getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(channel)
         }
-    }
 
-    private fun createNotification(text: String): Notification {
-        return NotificationCompat.Builder(this, "timer_channel")
-            .setContentTitle("Счётчик времени")
-            .setContentText(text)
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setContentTitle("Таймер завершён!")
+            .setContentText("Время вышло")
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setOngoing(true)
             .build()
-    }
 
-    private fun updateNotification(text: String) {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.notify(1, createNotification(text))
+        getSystemService(NotificationManager::class.java)
+            .notify(100, notification)
     }
 }

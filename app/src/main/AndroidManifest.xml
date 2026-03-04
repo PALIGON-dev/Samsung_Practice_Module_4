@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -15,11 +16,15 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ClientServer">
         <service
+            android:name=".RandomNumberService"
+            android:enabled="true"
+            android:exported="true"></service>
+        <service
             android:name=".TimerService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="dataSync">
-        </service>
+            android:foregroundServiceType="dataSync"></service>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -32,4 +37,5 @@
             </intent-filter>
         </activity>
     </application>
+
 </manifest>

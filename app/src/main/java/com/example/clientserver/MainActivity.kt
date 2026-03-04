@@ -2,11 +2,14 @@ package com.example.clientserver
 
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.ServiceConnection
 import android.os.Build
 import android.os.Bundle
+import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,86 +24,76 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.clientserver.ui.theme.ClientServerTheme
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
 
-    private var seconds by mutableStateOf(0)
+    private var service: RandomNumberService? = null
+    private var isBound = false
 
-    private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            seconds = intent?.getIntExtra("seconds", 0) ?: 0
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            val localBinder = binder as RandomNumberService.LocalBinder
+            service = localBinder.getService()
+            isBound = true
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            isBound = false
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            requestPermissions(
-                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                100
-            )
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(receiver, IntentFilter("TIMER_UPDATE"), RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(receiver, IntentFilter("TIMER_UPDATE"))
-        }
-
         setContent {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
+            RandomScreen()
+        }
+    }
 
-                        text = "$seconds",
-                        style = MaterialTheme.typography.displayLarge
-                    )
-                    Button(onClick = {
-                        startTimerService(this@MainActivity)
-                    }) {
-                        Text("Старт")
-                    }
+    @Composable
+    fun RandomScreen() {
+        val context = LocalContext.current
+        var number by remember { mutableStateOf(0) }
 
-                    Button(onClick = {
-                        stopTimerService(this@MainActivity)
-                    }) {
-                        Text("Стоп")
-                    }
-                }
+        LaunchedEffect(isBound) {
+            while (isBound) {
+                delay(1000)
+                number = service?.currentNumber ?: 0
             }
         }
-    }
 
-    private fun startTimerService(context: Context) {
-        val intent = Intent(context, TimerService::class.java)
+        Column {
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(intent)
-        } else {
-            context.startService(intent)
+            Text(
+                text = "$number",
+                style = MaterialTheme.typography.displayLarge
+            )
+
+            Button(onClick = {
+                val intent = Intent(context, RandomNumberService::class.java)
+                context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+            }) {
+                Text("Подключиться")
+            }
+            Button(onClick = {
+                if (isBound) {
+                    unbindService(connection)
+                    isBound = false
+                }
+            }) {
+                Text("Отключиться")
+            }
         }
-    }
-
-    private fun stopTimerService(context: Context) {
-        val intent = Intent(context, TimerService::class.java)
-        context.stopService(intent)
-    }
-
-    override fun onDestroy() {
-        unregisterReceiver(receiver)
-        super.onDestroy()
     }
 }
