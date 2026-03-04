@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,61 +39,33 @@ import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
 
-    private var service: RandomNumberService? = null
-    private var isBound = false
-
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            val localBinder = binder as RandomNumberService.LocalBinder
-            service = localBinder.getService()
-            isBound = true
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            isBound = false
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
-            RandomScreen()
-        }
-    }
+            var input by remember { mutableStateOf("") }
+            val context = LocalContext.current
 
-    @Composable
-    fun RandomScreen() {
-        val context = LocalContext.current
-        var number by remember { mutableStateOf(0) }
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
 
-        LaunchedEffect(isBound) {
-            while (isBound) {
-                delay(1000)
-                number = service?.currentNumber ?: 0
-            }
-        }
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    label = { Text("Секунды") }
+                )
 
-        Column {
-
-            Text(
-                text = "$number",
-                style = MaterialTheme.typography.displayLarge
-            )
-
-            Button(onClick = {
-                val intent = Intent(context, RandomNumberService::class.java)
-                context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
-            }) {
-                Text("Подключиться")
-            }
-            Button(onClick = {
-                if (isBound) {
-                    unbindService(connection)
-                    isBound = false
+                Button(onClick = {
+                    val seconds = input.toIntOrNull() ?: 0
+                    val intent = Intent(context, TimerService::class.java)
+                    intent.putExtra("seconds", seconds)
+                    context.startService(intent)
+                }) {
+                    Text("Запустить таймер")
                 }
-            }) {
-                Text("Отключиться")
             }
         }
     }

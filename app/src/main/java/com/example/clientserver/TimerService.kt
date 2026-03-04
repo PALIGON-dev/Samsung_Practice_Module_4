@@ -8,8 +8,7 @@ import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
 
 class TimerService : Service() {
-
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val serviceScope = CoroutineScope( Dispatchers.Default)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
 
@@ -20,7 +19,6 @@ class TimerService : Service() {
             showNotification()
             stopSelf()
         }
-
         return START_NOT_STICKY
     }
 
@@ -29,7 +27,9 @@ class TimerService : Service() {
         super.onDestroy()
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onBind(intent: Intent?): IBinder? {
+        TODO("Not yet implemented")
+    }
 
     private fun showNotification() {
 
