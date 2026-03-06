@@ -1,0 +1,44 @@
+package com.example.a8zadaniekotlin.ui.theme
+
+import android.content.Context
+import androidx.work.*
+import kotlinx.coroutines.delay
+
+class UploadWorker(
+    context: Context,
+    params: WorkerParameters
+) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+
+        val path = inputData.getString("photoPath")
+
+        if (path == null) {
+            return Result.failure()
+        }
+
+        try {
+
+            for (i in 1..100) {
+
+                delay(40)
+
+                setProgress(
+                    workDataOf(
+                        "progress" to i,
+                        "status" to "Загружаем фото..."
+                    )
+                )
+            }
+
+            val result = workDataOf(
+                "url" to "cloud.com/$path"
+            )
+
+            return Result.success(result)
+
+        } catch (e: Exception) {
+            return Result.failure()
+        }
+    }
+}
