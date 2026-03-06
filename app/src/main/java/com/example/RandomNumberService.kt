@@ -1,4 +1,4 @@
-package com.example.a7zadanie
+package com.example.clientserver.ui.theme
 
 import android.app.Service
 import android.content.Intent

@@ -1,4 +1,4 @@
-package com.example.a7zadanie
+package com.example.clientserver
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
@@ -21,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.example.clientserver.ui.theme.RandomNumberService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
     private fun connect() {
         if (bound) return
         val intent = Intent(this, RandomNumberService::class.java)
-        bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        bindService(intent, connection, BIND_AUTO_CREATE)
     }
 
     private fun disconnect() {
