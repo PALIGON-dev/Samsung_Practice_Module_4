@@ -1,0 +1,93 @@
+Index: app/src/main/java/com/example/clientserver/MainActivity.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.clientserver\r\n\r\nimport android.annotation.SuppressLint\r\nimport android.content.BroadcastReceiver\r\nimport android.content.ComponentName\r\nimport android.content.Context\r\nimport android.content.Intent\r\nimport android.content.IntentFilter\r\nimport android.content.ServiceConnection\r\nimport android.os.Build\r\nimport android.os.Bundle\r\nimport android.os.IBinder\r\nimport androidx.activity.ComponentActivity\r\nimport androidx.activity.compose.setContent\r\nimport androidx.activity.enableEdgeToEdge\r\nimport androidx.annotation.RequiresApi\r\nimport androidx.compose.foundation.layout.Arrangement\r\nimport androidx.compose.foundation.layout.Box\r\nimport androidx.compose.foundation.layout.Column\r\nimport androidx.compose.foundation.layout.fillMaxSize\r\nimport androidx.compose.foundation.layout.padding\r\nimport androidx.compose.material3.Button\r\nimport androidx.compose.material3.MaterialTheme\r\nimport androidx.compose.material3.Scaffold\r\nimport androidx.compose.material3.Text\r\nimport androidx.compose.runtime.Composable\r\nimport androidx.compose.runtime.LaunchedEffect\r\nimport androidx.compose.runtime.getValue\r\nimport androidx.compose.runtime.mutableStateOf\r\nimport androidx.compose.runtime.remember\r\nimport androidx.compose.runtime.setValue\r\nimport androidx.compose.ui.Alignment\r\nimport androidx.compose.ui.Modifier\r\nimport androidx.compose.ui.platform.LocalContext\r\nimport androidx.compose.ui.tooling.preview.Preview\r\nimport com.example.clientserver.ui.theme.ClientServerTheme\r\nimport kotlinx.coroutines.delay\r\n\r\nclass MainActivity : ComponentActivity() {\r\n\r\n    private var service: RandomNumberService? = null\r\n    private var isBound = false\r\n\r\n    private val connection = object : ServiceConnection {\r\n        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {\r\n            val localBinder = binder as RandomNumberService.LocalBinder\r\n            service = localBinder.getService()\r\n            isBound = true\r\n        }\r\n\r\n        override fun onServiceDisconnected(name: ComponentName?) {\r\n            isBound = false\r\n        }\r\n    }\r\n\r\n    override fun onCreate(savedInstanceState: Bundle?) {\r\n        super.onCreate(savedInstanceState)\r\n\r\n        setContent {\r\n            RandomScreen()\r\n        }\r\n    }\r\n\r\n    @Composable\r\n    fun RandomScreen() {\r\n        val context = LocalContext.current\r\n        var number by remember { mutableStateOf(0) }\r\n\r\n        LaunchedEffect(isBound) {\r\n            while (isBound) {\r\n                delay(1000)\r\n                number = service?.currentNumber ?: 0\r\n            }\r\n        }\r\n\r\n        Column {\r\n\r\n            Text(\r\n                text = \"$number\",\r\n                style = MaterialTheme.typography.displayLarge\r\n            )\r\n\r\n            Button(onClick = {\r\n                val intent = Intent(context, RandomNumberService::class.java)\r\n                context.bindService(intent, connection, Context.BIND_AUTO_CREATE)\r\n            }) {\r\n                Text(\"Подключиться\")\r\n            }\r\n            Button(onClick = {\r\n                if (isBound) {\r\n                    unbindService(connection)\r\n                    isBound = false\r\n                }\r\n            }) {\r\n                Text(\"Отключиться\")\r\n            }\r\n        }\r\n    }\r\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/clientserver/MainActivity.kt b/app/src/main/java/com/example/clientserver/MainActivity.kt
+--- a/app/src/main/java/com/example/clientserver/MainActivity.kt	(revision 091a2adc23a8a729d4aead973199efd397fc8e08)
++++ b/app/src/main/java/com/example/clientserver/MainActivity.kt	(date 1772645605381)
+@@ -37,63 +37,29 @@
+ import kotlinx.coroutines.delay
+ 
+ class MainActivity : ComponentActivity() {
+-
+-    private var service: RandomNumberService? = null
+-    private var isBound = false
+-
+-    private val connection = object : ServiceConnection {
+-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+-            val localBinder = binder as RandomNumberService.LocalBinder
+-            service = localBinder.getService()
+-            isBound = true
+-        }
+-
+-        override fun onServiceDisconnected(name: ComponentName?) {
+-            isBound = false
+-        }
+-    }
+-
+-    override fun onCreate(savedInstanceState: Bundle?) {
+-        super.onCreate(savedInstanceState)
+-
+-        setContent {
+-            RandomScreen()
+-        }
+-    }
++    
++}
+ 
+-    @Composable
+-    fun RandomScreen() {
+-        val context = LocalContext.current
+-        var number by remember { mutableStateOf(0) }
++@Composable
++fun TimerScreen(context: Context) {
+ 
+-        LaunchedEffect(isBound) {
+-            while (isBound) {
+-                delay(1000)
+-                number = service?.currentNumber ?: 0
+-            }
+-        }
++    var input by remember { mutableStateOf("") }
+ 
+-        Column {
++    Column {
+ 
+-            Text(
+-                text = "$number",
+-                style = MaterialTheme.typography.displayLarge
+-            )
++        OutlinedTextField(
++            value = input,
++            onValueChange = { input = it },
++            label = { Text("Секунды") }
++        )
+ 
+-            Button(onClick = {
+-                val intent = Intent(context, RandomNumberService::class.java)
+-                context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+-            }) {
+-                Text("Подключиться")
+-            }
+-            Button(onClick = {
+-                if (isBound) {
+-                    unbindService(connection)
+-                    isBound = false
+-                }
+-            }) {
+-                Text("Отключиться")
+-            }
++        Button(onClick = {
++            val seconds = input.toIntOrNull() ?: 0
++            val intent = Intent(context, OneShotTimerService::class.java)
++            intent.putExtra("seconds", seconds)
++            context.startService(intent)
++        }) {
++            Text("Запустить таймер")
+         }
+     }
+ }
+\ No newline at end of file
