@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.clientserver.ui.theme.ClientServerTheme
+import com.exerovv.myapplication.presentation.screens.GitHubRepoSearchScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,8 +21,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             ClientServerTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Practice 3",
+                    GitHubRepoSearchScreen(
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
