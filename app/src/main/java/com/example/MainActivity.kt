@@ -15,11 +15,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 
 @Composable
 fun AnimalFactScreen(
-    viewModel: AnimalFactViewModel = viewmodel()
+    viewModel: AnimalFactViewModel = viewModel()
 ) {
     val scope = rememberCoroutineScope()
 
