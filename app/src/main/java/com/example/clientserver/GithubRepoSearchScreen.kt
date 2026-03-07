@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.clientserver.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -188,7 +189,7 @@ suspend fun searchRepos(context: Context, query: String): List<Repository> {
     return withContext(Dispatchers.IO) {
         delay(500)
         if (query.isNotBlank()) {
-            context.assets.open("github_repos.json").use { inputStream ->
+            context.resources.openRawResource(R.raw.github_repos).use { inputStream ->
                 inputStream.bufferedReader().use {
                     val content = it.readText()
                     Json.decodeFromString<List<Repository>>(content).filter { repository ->
