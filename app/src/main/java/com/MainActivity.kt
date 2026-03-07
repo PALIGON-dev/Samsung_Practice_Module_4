@@ -1,107 +1,154 @@
-package com.example.android6sem
+package com
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.*
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
+import com.example.android6sem.CompassSensor
 
 @Composable
-fun CurrencyScreen(
-    viewModel: CurrencyViewModel = viewModel()
+fun CompassScreen(
+    viewModel: CompassViewModel = viewModel()
 ) {
-    val rate by viewModel.rate.collectAsStateWithLifecycle()
-    val direction by viewModel.direction.collectAsStateWithLifecycle()
-    val lastUpdateTime by viewModel.lastUpdateTime.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val azimuth by viewModel.azimuth.collectAsStateWithLifecycle()
 
-    val color = when (direction) {
-        Direction.UP -> Color(0xFF2E7D32)
-        Direction.DOWN -> Color(0xFFC62828)
-        Direction.NONE -> Color.Black
+    val compassSensor = remember {
+        CompassSensor(context) {
+            viewModel.updateAzimuth(it)
+        }
     }
-    val arrow = when (direction) {
-        Direction.UP -> "↑"
-        Direction.DOWN -> "↓"
-        Direction.NONE -> "—"
+
+    val animatedRotation by animateFloatAsState(
+        targetValue = -azimuth,
+        animationSpec = tween(300),
+        label = ""
+    )
+
+    DisposableEffect(Unit) {
+        if (compassSensor.hasSensor()) {
+            compassSensor.start()
+        }
+        onDispose {
+            compassSensor.stop()
+        }
+    }
+
+    if (!compassSensor.hasSensor()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Устройство не поддерживает датчик ориентации",
+                color = Color.Red,
+                fontSize = 20.sp
+            )
+        }
+        return
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+            .background(Color.Black),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "USD → RUB",
-            fontSize = 20.sp
-        )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = String.format("%.2f", rate),
-                fontSize = 48.sp,
-                color = color
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = arrow,
-                fontSize = 48.sp,
-                color = color
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(Modifier.height(32.dp))
 
         Text(
-            text = "Последнее обновление: $lastUpdateTime",
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+            text = "Компас",
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
         )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(Modifier.height(32.dp))
 
-        Button(
-            onClick = { viewModel.updateNow() },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF2196F3),
-                contentColor = Color.White
-            ),
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp)
+                .fillMaxWidth(0.8f)
+                .aspectRatio(1f),
+            contentAlignment = Alignment.Center
         ) {
+
+            Canvas(modifier = Modifier.fillMaxSize()) {
+
+                val radius = size.minDimension / 2
+                val center = this.center
+
+                drawCircle(
+                    color = Color.DarkGray,
+                    radius = radius,
+                    center = center
+                )
+
+                drawContext.canvas.save()
+                drawContext.canvas.rotate(
+                    animatedRotation,
+                    center.x,
+                    center.y
+                )
+
+                // Север (красный)
+                drawLine(
+                    color = Color.Red,
+                    start = center,
+                    end = Offset(center.x, center.y - radius * 0.8f),
+                    strokeWidth = 8f
+                )
+
+                // Юг (серый)
+                drawLine(
+                    color = Color.LightGray,
+                    start = center,
+                    end = Offset(center.x, center.y + radius * 0.8f),
+                    strokeWidth = 8f
+                )
+
+                drawContext.canvas.restore()
+            }
+
             Text(
-                text = "Обновить сейчас",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
+                text = "N",
+                color = Color.White,
+                fontSize = 20.sp,
+                modifier = Modifier.align(Alignment.TopCenter)
             )
         }
+
+        Spacer(Modifier.height(32.dp))
+
+        Text(
+            text = "Азимут: ${azimuth.toInt()}°",
+            color = Color.White,
+            fontSize = 22.sp
+        )
     }
 }
 
-
-
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
-            CurrencyScreen()
+            CompassScreen()
         }
     }
 }
