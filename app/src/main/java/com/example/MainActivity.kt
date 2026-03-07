@@ -45,6 +45,8 @@ import java.io.File
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.workDataOf
+import com.google.firebase.crashlytics.buildtools.reloc.com.google.common.reflect.TypeToken
+import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -134,11 +136,8 @@ class SocialRepository(private val context: Context) {
 
 
                 }
-
                 delay((500..1500).random().toLong())
-
                 allComments?.filter { it.postid == postId } ?: emptyList()
-
 
             } catch (e: IOException) {
                 throw e
@@ -149,10 +148,7 @@ class SocialRepository(private val context: Context) {
 
     suspend fun loadAvatar(url: String): String {
         return withContext(Dispatchers.IO) {
-            // Имитация загрузки аватарки (разное время)
             delay((300..1000).random().toLong())
-
-            // Возвращаем цвет или URL (в реальном приложении тут была бы загрузка картинки)
             listOf("#FF6B6B", "#4ECDC4", "#45B7D1", "#96CEB4", "#FFEAA7").random()
         }
     }
@@ -201,7 +197,6 @@ fun WeatherScreen(
     var currentStage by remember { mutableStateOf("Ожидание") }
     var currentProgress by remember { mutableStateOf(0) }
 
-    // Отслеживаем прогресс
     val workInfos = workManager
         .getWorkInfosForUniqueWorkFlow("weather_download")
         .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -216,7 +211,6 @@ fun WeatherScreen(
                     currentProgress = progress
                     currentStage = "Загрузка..."
 
-                    // Обновляем состояние конкретного города
                     val city = workInfo.progress.getString("city")
                     val cityIndex = cities.indexOf(city)
                     if (cityIndex >= 0) {
@@ -225,21 +219,17 @@ fun WeatherScreen(
                 }
                 WorkInfo.State.SUCCEEDED -> {
                     if (workInfo.tags.contains("city")) {
-                        // Получаем индекс города из выходных данных
                         val cityIndex = workInfo.outputData.getInt("city_index", -1)
 
                         if (cityIndex >= 0 && cityIndex < cities.size) {
-                            // Получаем данные по индексу
                             val city = workInfo.outputData.getString("city_$cityIndex") ?: return@forEach
                             val temperature = workInfo.outputData.getInt("temperature_$cityIndex", 0)
                             val condition = workInfo.outputData.getString("condition_$cityIndex") ?: ""
                             val humidity = workInfo.outputData.getInt("humidity_$cityIndex", 0)
                             val windSpeed = workInfo.outputData.getInt("windSpeed_$cityIndex", 0)
 
-                            // Обновляем состояние
                             cityStates[cityIndex] = CityLoadState.COMPLETED
 
-                            // Сохраняем данные о погоде
                             cityWeatherData[cityIndex] = WeatherData(
                                 city = city,
                                 temperature = temperature,
@@ -255,7 +245,6 @@ fun WeatherScreen(
                         currentStage = "Готово!"
                         currentProgress = 100
 
-                        // Показываем уведомление
                         val notification = NotificationHelper.createCompletedNotification(
                             context,
                             report
@@ -282,7 +271,6 @@ fun WeatherScreen(
     }
 
     fun startWeatherDownload() {
-        // сброс состояния
         cities.indices.forEach { index ->
             cityStates[index] = CityLoadState.IDLE
             cityWeatherData[index] = null
@@ -290,7 +278,6 @@ fun WeatherScreen(
 
         coroutineScope.launch {
             try {
-                // создаем Worker'ы для каждого города
                 val cityWorkers = cities.mapIndexed { index, city ->
                     OneTimeWorkRequestBuilder<CityWeatherWorker>()
                         .setInputData(
@@ -303,12 +290,10 @@ fun WeatherScreen(
                         .build()
                 }
 
-                // создаем финальный Worker для отчета
                 val reportWorker = OneTimeWorkRequestBuilder<WeatherReportWorker>()
                     .addTag("report")
                     .build()
 
-                // запускаем все параллельно, затем финальный
                 workManager
                     .beginUniqueWork(
                         "weather_download",
@@ -446,7 +431,6 @@ fun CityCard(
                 }
 
             }
-            //центр
             if (weatherData != null) {
                 Text(
                     text = "${weatherData.condition}",
