@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.clientserver"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -43,7 +43,7 @@ android {
 dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
     implementation("androidx.datastore:datastore-preferences:1.2.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.compose.runtime:runtime-livedata:1.6.0")
     implementation("com.google.gms:google-services:4.4.4")
     implementation(libs.androidx.core.ktx)

@@ -1,182 +1,107 @@
-package com
+package com.example.android6sem
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.location.Geocoder
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
-import kotlinx.coroutines.launch
-import java.util.Locale
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-
-        setContent {
-            LocationScreen()
-        }
-    }
-}
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
-fun LocationScreen(
-    modifier: Modifier = Modifier
+fun CurrencyScreen(
+    viewModel: CurrencyViewModel = viewModel()
 ) {
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
+    val rate by viewModel.rate.collectAsStateWithLifecycle()
+    val direction by viewModel.direction.collectAsStateWithLifecycle()
+    val lastUpdateTime by viewModel.lastUpdateTime.collectAsStateWithLifecycle()
 
-    var isProcessing by remember { mutableStateOf(false) }
-    var currentAddress by remember { mutableStateOf("") }
-    var statusFinder by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    var hasLocationPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        )
+    val color = when (direction) {
+        Direction.UP -> Color(0xFF2E7D32)
+        Direction.DOWN -> Color(0xFFC62828)
+        Direction.NONE -> Color.Black
     }
-
-    fun getAddress() {
-        coroutineScope.launch {
-            isProcessing = true
-            errorMessage = null
-
-            try {
-                // получаем клиент для работы с геолокацией
-                val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
-
-                // запрашиваем текущее местоположение
-                val location = fusedLocationClient.getCurrentLocation(
-                    Priority.PRIORITY_HIGH_ACCURACY,
-                    com.google.android.gms.tasks.CancellationTokenSource().token
-                ).await()
-
-                if (location != null) {
-                    // показываем координаты
-                    currentAddress = "Координаты получены, определяем адрес..."
-                    statusFinder = true
-
-                    // получаем адрес через Geocoder
-                    val geocoder = Geocoder(context, Locale.getDefault())
-                    val addresses = geocoder.getFromLocation(
-                        location.latitude,
-                        location.longitude,
-                        1
-                    )
-
-                    if (!addresses.isNullOrEmpty()) {
-                        val address = addresses[0]
-
-                        val fullAddress = buildString {
-                            append(address.getAddressLine(0))
-                        }
-                        currentAddress = fullAddress
-                    } else {
-                        currentAddress = String.format(
-                            Locale.getDefault(),
-                            "Адрес не найден\nКоординаты: %.6f, %.6f",
-                            location.latitude,
-                            location.longitude
-                        )
-                    }
-                } else {
-                    errorMessage = "Не удалось получить координаты"
-                }
-
-            } catch (e: SecurityException) {
-                errorMessage = "Ошибка доступа к геолокации"
-            } catch (e: Exception) {
-                errorMessage = "Ошибка: ${e.message}"
-            } finally {
-                isProcessing = false
-            }
-        }
-    }
-
-    // Лаунчер для запроса разрешения
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        hasLocationPermission = isGranted
-        if (isGranted) {
-            getAddress()
-        } else {
-            errorMessage = "Разрешение на геолокацию не предоставлено"
-        }
-    }
-
-    fun requestPermissionAndGetAddress() {
-        if (hasLocationPermission) {
-            getAddress()
-        } else {
-            permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-        }
+    val arrow = when (direction) {
+        Direction.UP -> "↑"
+        Direction.DOWN -> "↓"
+        Direction.NONE -> "—"
     }
 
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp, top=50.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-
         Text(
-            text = when {
-                errorMessage != null -> "$errorMessage"
-                statusFinder -> currentAddress
-                else -> "Определить адрес"
-            },
-            style = MaterialTheme.typography.titleLarge,
-            fontSize = 24.sp
+            text = "USD → RUB",
+            fontSize = 20.sp
         )
 
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = String.format("%.2f", rate),
+                fontSize = 48.sp,
+                color = color
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = arrow,
+                fontSize = 48.sp,
+                color = color
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Последнее обновление: $lastUpdateTime",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
 
         Button(
-            onClick = {
-                requestPermissionAndGetAddress()
-            },
-            enabled = !isProcessing,
-            modifier = Modifier.fillMaxWidth()
+            onClick = { viewModel.updateNow() },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF2196F3),
+                contentColor = Color.White
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(16.dp)
         ) {
-            Text(if (isProcessing) "Обработка..." else "Получить мой адрес")
+            Text(
+                text = "Обновить сейчас",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
 
 
 
+class MainActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        setContent {
+            CurrencyScreen()
+        }
+    }
+}
