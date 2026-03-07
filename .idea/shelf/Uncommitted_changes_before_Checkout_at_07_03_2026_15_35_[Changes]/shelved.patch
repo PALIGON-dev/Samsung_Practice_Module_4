@@ -1,0 +1,172 @@
+Index: app/src/main/java/com/example/MainActivity.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.clientserver\r\n\r\nimport android.os.Bundle\r\nimport androidx.activity.ComponentActivity\r\nimport androidx.activity.compose.setContent\r\nimport androidx.compose.foundation.layout.fillMaxSize\r\nimport androidx.compose.foundation.layout.padding\r\nimport androidx.compose.material3.Text\r\nimport androidx.compose.runtime.Composable\r\nimport androidx.compose.ui.Modifier\r\nimport android.content.ComponentName\r\nimport android.content.Intent\r\nimport android.content.ServiceConnection\r\nimport android.os.IBinder\r\nimport androidx.compose.foundation.layout.*\r\nimport androidx.compose.material3.*\r\nimport androidx.compose.runtime.*\r\nimport androidx.compose.ui.Alignment\r\nimport androidx.compose.ui.text.font.FontWeight\r\nimport androidx.compose.ui.unit.dp\r\nimport androidx.compose.ui.unit.sp\r\nimport androidx.lifecycle.lifecycleScope\r\nimport com.example.clientserver.ui.theme.RandomNumberService\r\nimport kotlinx.coroutines.Job\r\nimport kotlinx.coroutines.launch\r\n\r\n\r\nclass MainActivity : ComponentActivity() {\r\n\r\n    private var bound = false\r\n    private var service: RandomNumberService? = null\r\n    private var collectJob: Job? = null\r\n\r\n    private val latestNumberState = mutableIntStateOf(-1) // -1 = \"—\"\r\n\r\n    private val connection = object : ServiceConnection {\r\n        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {\r\n            val localBinder = binder as RandomNumberService.LocalBinder\r\n            service = localBinder.getService()\r\n            bound = true\r\n\r\n            collectJob?.cancel()\r\n            collectJob = lifecycleScope.launch {\r\n                service!!.latestNumber.collect { value ->\r\n                    latestNumberState.intValue = value\r\n                }\r\n            }\r\n        }\r\n\r\n        override fun onServiceDisconnected(name: ComponentName?) {\r\n            bound = false\r\n            service = null\r\n            collectJob?.cancel()\r\n            collectJob = null\r\n        }\r\n    }\r\n\r\n    override fun onCreate(savedInstanceState: Bundle?) {\r\n        super.onCreate(savedInstanceState)\r\n\r\n        setContent {\r\n            MaterialTheme {\r\n                RandomNumberScreen(\r\n                    number = latestNumberState.intValue,\r\n                    isBound = bound,\r\n                    onConnect = { connect() },\r\n                    onDisconnect = { disconnect() }\r\n                )\r\n            }\r\n        }\r\n    }\r\n\r\n    private fun connect() {\r\n        if (bound) return\r\n        val intent = Intent(this, RandomNumberService::class.java)\r\n        bindService(intent, connection, BIND_AUTO_CREATE)\r\n    }\r\n\r\n    private fun disconnect() {\r\n        if (!bound) return\r\n        unbindService(connection)\r\n        bound = false\r\n        service = null\r\n        collectJob?.cancel()\r\n        collectJob = null\r\n        latestNumberState.intValue = -1\r\n    }\r\n\r\n    override fun onStop() {\r\n        super.onStop()\r\n        // чтобы не было утечек: Activity ушла — отвязываемся\r\n        if (bound) disconnect()\r\n    }\r\n}\r\n\r\n@Composable\r\nprivate fun RandomNumberScreen(\r\n    number: Int,\r\n    isBound: Boolean,\r\n    onConnect: () -> Unit,\r\n    onDisconnect: () -> Unit\r\n) {\r\n    val text = if (number < 0) \"—\" else number.toString()\r\n    val statusText = if (isBound) \"Подключено\" else \"Не подключено\"\r\n\r\n    Surface(modifier = Modifier.fillMaxSize()) {\r\n        Column(\r\n            modifier = Modifier\r\n                .fillMaxSize()\r\n                .padding(24.dp),\r\n            verticalArrangement = Arrangement.Center,\r\n            horizontalAlignment = Alignment.CenterHorizontally\r\n        ) {\r\n\r\n            Text(\r\n                text = \"Random Number Service\",\r\n                style = MaterialTheme.typography.titleLarge,\r\n                fontWeight = FontWeight.SemiBold\r\n            )\r\n\r\n            Spacer(Modifier.height(12.dp))\r\n\r\n            // Статус\r\n            Row(verticalAlignment = Alignment.CenterVertically) {\r\n                val color = if (isBound) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error\r\n                Surface(\r\n                    modifier = Modifier.size(10.dp),\r\n                    shape = MaterialTheme.shapes.small,\r\n                    color = color\r\n                ) {}\r\n                Spacer(Modifier.width(8.dp))\r\n                Text(\r\n                    text = statusText,\r\n                    style = MaterialTheme.typography.bodyLarge\r\n                )\r\n            }\r\n\r\n            Spacer(Modifier.height(20.dp))\r\n\r\n            // Карточка с числом\r\n            ElevatedCard(\r\n                modifier = Modifier.fillMaxWidth(),\r\n                shape = MaterialTheme.shapes.extraLarge\r\n            ) {\r\n                Column(\r\n                    modifier = Modifier.padding(24.dp),\r\n                    horizontalAlignment = Alignment.CenterHorizontally\r\n                ) {\r\n                    Text(\r\n                        text = \"Последнее число\",\r\n                        style = MaterialTheme.typography.labelLarge\r\n                    )\r\n                    Spacer(Modifier.height(8.dp))\r\n                    Text(\r\n                        text = text,\r\n                        fontSize = 64.sp,\r\n                        fontWeight = FontWeight.Bold\r\n                    )\r\n                }\r\n            }\r\n\r\n            Spacer(Modifier.height(20.dp))\r\n\r\n            // Одна кнопка вместо двух\r\n            if (!isBound) {\r\n                Button(\r\n                    onClick = onConnect,\r\n                    modifier = Modifier.fillMaxWidth(),\r\n                    contentPadding = PaddingValues(14.dp),\r\n                    shape = MaterialTheme.shapes.large\r\n                ) {\r\n                    Text(\"Подключиться\")\r\n                }\r\n            } else {\r\n                OutlinedButton(\r\n                    onClick = onDisconnect,\r\n                    modifier = Modifier.fillMaxWidth(),\r\n                    contentPadding = PaddingValues(14.dp),\r\n                    shape = MaterialTheme.shapes.large\r\n                ) {\r\n                    Text(\"Отключиться\")\r\n                }\r\n            }\r\n        }\r\n    }\r\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/MainActivity.kt b/app/src/main/java/com/example/MainActivity.kt
+--- a/app/src/main/java/com/example/MainActivity.kt	(revision b0b55852e128b5f3d8142b29229027a93710c630)
++++ b/app/src/main/java/com/example/MainActivity.kt	(date 1772886762001)
+@@ -88,7 +88,6 @@
+ 
+     override fun onStop() {
+         super.onStop()
+-        // чтобы не было утечек: Activity ушла — отвязываемся
+         if (bound) disconnect()
+     }
+ }
+@@ -120,7 +119,6 @@
+ 
+             Spacer(Modifier.height(12.dp))
+ 
+-            // Статус
+             Row(verticalAlignment = Alignment.CenterVertically) {
+                 val color = if (isBound) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                 Surface(
+@@ -137,7 +135,6 @@
+ 
+             Spacer(Modifier.height(20.dp))
+ 
+-            // Карточка с числом
+             ElevatedCard(
+                 modifier = Modifier.fillMaxWidth(),
+                 shape = MaterialTheme.shapes.extraLarge
+@@ -161,7 +158,6 @@
+ 
+             Spacer(Modifier.height(20.dp))
+ 
+-            // Одна кнопка вместо двух
+             if (!isBound) {
+                 Button(
+                     onClick = onConnect,
+Index: .idea/deploymentTargetSelector.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<project version=\"4\">\r\n  <component name=\"deploymentTargetSelector\">\r\n    <selectionStates>\r\n      <SelectionState runConfigName=\"app\">\r\n        <option name=\"selectionMode\" value=\"DROPDOWN\" />\r\n      </SelectionState>\r\n      <SelectionState runConfigName=\"MainActivity (1)\">\r\n        <option name=\"selectionMode\" value=\"DROPDOWN\" />\r\n      </SelectionState>\r\n      <SelectionState runConfigName=\"MainActivity (2)\">\r\n        <option name=\"selectionMode\" value=\"DROPDOWN\" />\r\n      </SelectionState>\r\n      <SelectionState runConfigName=\"MainActivity (5)\">\r\n        <option name=\"selectionMode\" value=\"DROPDOWN\" />\r\n      </SelectionState>\r\n    </selectionStates>\r\n  </component>\r\n</project>
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/deploymentTargetSelector.xml b/.idea/deploymentTargetSelector.xml
+--- a/.idea/deploymentTargetSelector.xml	(revision b0b55852e128b5f3d8142b29229027a93710c630)
++++ b/.idea/deploymentTargetSelector.xml	(date 1772886701555)
+@@ -5,15 +5,6 @@
+       <SelectionState runConfigName="app">
+         <option name="selectionMode" value="DROPDOWN" />
+       </SelectionState>
+-      <SelectionState runConfigName="MainActivity (1)">
+-        <option name="selectionMode" value="DROPDOWN" />
+-      </SelectionState>
+-      <SelectionState runConfigName="MainActivity (2)">
+-        <option name="selectionMode" value="DROPDOWN" />
+-      </SelectionState>
+-      <SelectionState runConfigName="MainActivity (5)">
+-        <option name="selectionMode" value="DROPDOWN" />
+-      </SelectionState>
+     </selectionStates>
+   </component>
+ </project>
+\ No newline at end of file
+Index: .idea/gradle.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<project version=\"4\">\r\n  <component name=\"GradleMigrationSettings\" migrationVersion=\"1\" />\r\n  <component name=\"GradleSettings\">\r\n    <option name=\"linkedExternalProjectsSettings\">\r\n      <GradleProjectSettings>\r\n        <option name=\"testRunner\" value=\"CHOOSE_PER_TEST\" />\r\n        <option name=\"externalProjectPath\" value=\"$PROJECT_DIR$\" />\r\n        <option name=\"gradleJvm\" value=\"#GRADLE_LOCAL_JAVA_HOME\" />\r\n        <option name=\"modules\">\r\n          <set>\r\n            <option value=\"$PROJECT_DIR$\" />\r\n            <option value=\"$PROJECT_DIR$/app\" />\r\n          </set>\r\n        </option>\r\n      </GradleProjectSettings>\r\n    </option>\r\n  </component>\r\n</project>
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/gradle.xml b/.idea/gradle.xml
+--- a/.idea/gradle.xml	(revision b0b55852e128b5f3d8142b29229027a93710c630)
++++ b/.idea/gradle.xml	(date 1772886701573)
+@@ -1,12 +1,10 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <project version="4">
+-  <component name="GradleMigrationSettings" migrationVersion="1" />
+   <component name="GradleSettings">
+     <option name="linkedExternalProjectsSettings">
+       <GradleProjectSettings>
+         <option name="testRunner" value="CHOOSE_PER_TEST" />
+         <option name="externalProjectPath" value="$PROJECT_DIR$" />
+-        <option name="gradleJvm" value="#GRADLE_LOCAL_JAVA_HOME" />
+         <option name="modules">
+           <set>
+             <option value="$PROJECT_DIR$" />
+Index: .idea/inspectionProfiles/Project_Default.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><component name=\"InspectionProjectProfileManager\">\r\n  <profile version=\"1.0\">\r\n    <option name=\"myName\" value=\"Project Default\" />\r\n    <inspection_tool class=\"ComposePreviewDimensionRespectsLimit\" enabled=\"true\" level=\"WARNING\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"ComposePreviewMustBeTopLevelFunction\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"ComposePreviewNeedsComposableAnnotation\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"ComposePreviewNotSupportedInUnitTestFiles\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"GlancePreviewDimensionRespectsLimit\" enabled=\"true\" level=\"WARNING\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"GlancePreviewMustBeTopLevelFunction\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"GlancePreviewNeedsComposableAnnotation\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"GlancePreviewNotSupportedInUnitTestFiles\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"PreviewAnnotationInFunctionWithParameters\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"PreviewApiLevelMustBeValid\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"PreviewDeviceShouldUseNewSpec\" enabled=\"true\" level=\"WEAK WARNING\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"PreviewFontScaleMustBeGreaterThanZero\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"PreviewMultipleParameterProviders\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"PreviewParameterProviderOnFirstParameter\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n    <inspection_tool class=\"PreviewPickerAnnotation\" enabled=\"true\" level=\"ERROR\" enabled_by_default=\"true\">\r\n      <option name=\"composableFile\" value=\"true\" />\r\n      <option name=\"previewFile\" value=\"true\" />\r\n    </inspection_tool>\r\n  </profile>\r\n</component>
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/inspectionProfiles/Project_Default.xml b/.idea/inspectionProfiles/Project_Default.xml
+--- a/.idea/inspectionProfiles/Project_Default.xml	(revision b0b55852e128b5f3d8142b29229027a93710c630)
++++ b/.idea/inspectionProfiles/Project_Default.xml	(date 1772886701589)
+@@ -3,19 +3,15 @@
+     <option name="myName" value="Project Default" />
+     <inspection_tool class="ComposePreviewDimensionRespectsLimit" enabled="true" level="WARNING" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="ComposePreviewMustBeTopLevelFunction" enabled="true" level="ERROR" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="ComposePreviewNeedsComposableAnnotation" enabled="true" level="ERROR" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="ComposePreviewNotSupportedInUnitTestFiles" enabled="true" level="ERROR" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="GlancePreviewDimensionRespectsLimit" enabled="true" level="WARNING" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+@@ -31,31 +27,24 @@
+     </inspection_tool>
+     <inspection_tool class="PreviewAnnotationInFunctionWithParameters" enabled="true" level="ERROR" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="PreviewApiLevelMustBeValid" enabled="true" level="ERROR" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="PreviewDeviceShouldUseNewSpec" enabled="true" level="WEAK WARNING" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="PreviewFontScaleMustBeGreaterThanZero" enabled="true" level="ERROR" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="PreviewMultipleParameterProviders" enabled="true" level="ERROR" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="PreviewParameterProviderOnFirstParameter" enabled="true" level="ERROR" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+     <inspection_tool class="PreviewPickerAnnotation" enabled="true" level="ERROR" enabled_by_default="true">
+       <option name="composableFile" value="true" />
+-      <option name="previewFile" value="true" />
+     </inspection_tool>
+   </profile>
+ </component>
+\ No newline at end of file
+Index: app/src/main/java/com/example/RandomNumberService.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.clientserver.ui.theme\r\n\r\nimport android.app.Service\r\nimport android.content.Intent\r\nimport android.os.Binder\r\nimport android.os.IBinder\r\nimport kotlinx.coroutines.*\r\nimport kotlinx.coroutines.flow.MutableStateFlow\r\nimport kotlinx.coroutines.flow.StateFlow\r\nimport kotlin.random.Random\r\n\r\nclass RandomNumberService : Service() {\r\n    inner class LocalBinder : Binder() {\r\n        fun getService(): RandomNumberService = this@RandomNumberService\r\n    }\r\n\r\n    private val binder = LocalBinder()\r\n\r\n    private val _latestNumber = MutableStateFlow(0)\r\n    val latestNumber: StateFlow<Int> = _latestNumber\r\n\r\n    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)\r\n    private var job: Job? = null\r\n\r\n    override fun onBind(intent: Intent): IBinder {\r\n        startGenerating()\r\n        return binder\r\n    }\r\n\r\n    override fun onUnbind(intent: Intent?): Boolean {\r\n        stopGenerating()\r\n        return super.onUnbind(intent)\r\n    }\r\n\r\n    override fun onDestroy() {\r\n        stopGenerating()\r\n        scope.cancel()\r\n        super.onDestroy()\r\n    }\r\n\r\n    private fun startGenerating() {\r\n        if (job?.isActive == true) return\r\n        job = scope.launch {\r\n            while (isActive) {\r\n                _latestNumber.value = Random.nextInt(0, 101) // 0..100\r\n                delay(1000)\r\n            }\r\n        }\r\n    }\r\n\r\n    private fun stopGenerating() {\r\n        job?.cancel()\r\n        job = null\r\n    }\r\n}
+===================================================================
+diff --git a/app/src/main/java/com/example/RandomNumberService.kt b/app/src/main/java/com/example/RandomNumberService.kt
+--- a/app/src/main/java/com/example/RandomNumberService.kt	(revision b0b55852e128b5f3d8142b29229027a93710c630)
++++ b/app/src/main/java/com/example/RandomNumberService.kt	(date 1772886869345)
+@@ -42,7 +42,7 @@
+         if (job?.isActive == true) return
+         job = scope.launch {
+             while (isActive) {
+-                _latestNumber.value = Random.nextInt(0, 101) // 0..100
++                _latestNumber.value = Random.nextInt(0, 101)
+                 delay(1000)
+             }
+         }

@@ -1,0 +1,88 @@
+Index: app/src/main/java/com/example/CompressWorker.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.a8zadaniekotlin.ui.theme\r\n\r\nimport android.content.Context\r\nimport androidx.work.*\r\nimport androidx.work.WorkerParameters\r\n\r\nclass CompressWorker(\r\n    context: Context,\r\n    params: WorkerParameters\r\n) : CoroutineWorker(context, params) {\r\n\r\n    override suspend fun doWork(): Result {\r\n\r\n        try {\r\n\r\n            for (i in 1..10) {\r\n\r\n                Thread.sleep(10)\r\n\r\n                setProgress(\r\n                    workDataOf(\r\n                        \"progress\" to i,\r\n                        \"status\" to \"Сжимаем фото...\"\r\n                    )\r\n                )\r\n            }\r\n\r\n            val result = workDataOf(\r\n                \"photoPath\" to \"compressed_photo.jpg\"\r\n            )\r\n\r\n            return Result.success(result)\r\n\r\n        } catch (e: Exception) {\r\n            return Result.failure()\r\n        }\r\n    }\r\n\r\n}
+===================================================================
+diff --git a/app/src/main/java/com/example/CompressWorker.kt b/app/src/main/java/com/example/CompressWorker.kt
+--- a/app/src/main/java/com/example/CompressWorker.kt	(revision 7c96958044cd27c07c2a69ee30535c38ddab915b)
++++ b/app/src/main/java/com/example/CompressWorker.kt	(date 1772887616196)
+@@ -10,13 +10,9 @@
+ ) : CoroutineWorker(context, params) {
+ 
+     override suspend fun doWork(): Result {
+-
+         try {
+-
+             for (i in 1..10) {
+-
+                 Thread.sleep(10)
+-
+                 setProgress(
+                     workDataOf(
+                         "progress" to i,
+@@ -28,9 +24,7 @@
+             val result = workDataOf(
+                 "photoPath" to "compressed_photo.jpg"
+             )
+-
+             return Result.success(result)
+-
+         } catch (e: Exception) {
+             return Result.failure()
+         }
+Index: app/src/main/java/com/example/UploadWorker.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.a8zadaniekotlin.ui.theme\r\n\r\nimport android.content.Context\r\nimport androidx.work.*\r\nimport kotlinx.coroutines.delay\r\n\r\nclass UploadWorker(\r\n    context: Context,\r\n    params: WorkerParameters\r\n) : CoroutineWorker(context, params) {\r\n\r\n    override suspend fun doWork(): Result {\r\n\r\n        val path = inputData.getString(\"photoPath\")\r\n\r\n        if (path == null) {\r\n            return Result.failure()\r\n        }\r\n\r\n        try {\r\n\r\n            for (i in 1..100) {\r\n\r\n                delay(40)\r\n\r\n                setProgress(\r\n                    workDataOf(\r\n                        \"progress\" to i,\r\n                        \"status\" to \"Загружаем фото...\"\r\n                    )\r\n                )\r\n            }\r\n\r\n            val result = workDataOf(\r\n                \"url\" to \"cloud.com/$path\"\r\n            )\r\n\r\n            return Result.success(result)\r\n\r\n        } catch (e: Exception) {\r\n            return Result.failure()\r\n        }\r\n    }\r\n}
+===================================================================
+diff --git a/app/src/main/java/com/example/UploadWorker.kt b/app/src/main/java/com/example/UploadWorker.kt
+--- a/app/src/main/java/com/example/UploadWorker.kt	(revision 7c96958044cd27c07c2a69ee30535c38ddab915b)
++++ b/app/src/main/java/com/example/UploadWorker.kt	(date 1772887146682)
+@@ -10,7 +10,6 @@
+ ) : CoroutineWorker(context, params) {
+ 
+     override suspend fun doWork(): Result {
+-
+         val path = inputData.getString("photoPath")
+ 
+         if (path == null) {
+@@ -18,11 +17,8 @@
+         }
+ 
+         try {
+-
+             for (i in 1..100) {
+-
+                 delay(40)
+-
+                 setProgress(
+                     workDataOf(
+                         "progress" to i,
+Index: app/src/main/java/com/example/WatermarkWorker.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.a8zadaniekotlin.ui.theme\r\n\r\nimport android.content.Context\r\nimport androidx.work.*\r\nimport kotlinx.coroutines.delay\r\n\r\nclass WatermarkWorker(\r\n    context: Context,\r\n    params: WorkerParameters\r\n) : CoroutineWorker(context, params) {\r\n\r\n    override suspend fun doWork(): Result {\r\n\r\n        val path = inputData.getString(\"photoPath\")\r\n\r\n        if (path == null) {\r\n            return Result.failure()\r\n        }\r\n\r\n        try {\r\n\r\n            for (i in 1..100) {\r\n\r\n                delay(40)\r\n\r\n                setProgress(\r\n                    workDataOf(\r\n                        \"progress\" to i,\r\n                        \"status\" to \"Добавляем водяной знак...\"\r\n                    )\r\n                )\r\n            }\r\n\r\n            val result = workDataOf(\r\n                \"photoPath\" to \"watermarked_photo.jpg\"\r\n            )\r\n\r\n            return Result.success(result)\r\n\r\n        } catch (e: Exception) {\r\n            return Result.failure()\r\n        }\r\n    }\r\n}
+===================================================================
+diff --git a/app/src/main/java/com/example/WatermarkWorker.kt b/app/src/main/java/com/example/WatermarkWorker.kt
+--- a/app/src/main/java/com/example/WatermarkWorker.kt	(revision 7c96958044cd27c07c2a69ee30535c38ddab915b)
++++ b/app/src/main/java/com/example/WatermarkWorker.kt	(date 1772887146694)
+@@ -10,19 +10,14 @@
+ ) : CoroutineWorker(context, params) {
+ 
+     override suspend fun doWork(): Result {
+-
+         val path = inputData.getString("photoPath")
+-
+         if (path == null) {
+             return Result.failure()
+         }
+ 
+         try {
+-
+             for (i in 1..100) {
+-
+                 delay(40)
+-
+                 setProgress(
+                     workDataOf(
+                         "progress" to i,
